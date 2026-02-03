@@ -44,9 +44,20 @@ class TodoController extends Controller
             abort(403);
         }
 
-        $todo->update([
-            'completed' => $request->completed,
-        ]);
+        $data = [];
+
+        if ($request->has('completed')) {
+            $data['completed'] = $request->completed;
+        }
+
+        if ($request->has('title')) {
+            $request->validate([
+                'title' => 'required|string|max:255',
+            ]);
+            $data['title'] = $request->title;
+        }
+
+        $todo->update($data);
 
         return back();
     }
