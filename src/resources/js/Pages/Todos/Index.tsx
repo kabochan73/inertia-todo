@@ -1,11 +1,26 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { PageProps, Todo } from '@/types';
-import { FormEventHandler, useState } from 'react';
+import { FormEventHandler, useState, useMemo } from 'react';
+
+type FilterType = 'all' | 'active' | 'completed';
 
 export default function Index({ todos }: PageProps<{ todos: Todo[] }>) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editTitle, setEditTitle] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [filter, setFilter] = useState<FilterType>('all');
+
+    const filteredTodos = useMemo(() => {
+        return todos.filter((todo) => {
+            const matchesSearch = todo.title.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesFilter =
+                filter === 'all' ||
+                (filter === 'active' && !todo.completed) ||
+                (filter === 'completed' && todo.completed);
+            return matchesSearch && matchesFilter;
+        });
+    }, [todos, searchQuery, filter]);
 
     const { data, setData, post, processing, reset, errors } = useForm({
         title: '',
@@ -86,8 +101,50 @@ export default function Index({ todos }: PageProps<{ todos: Todo[] }>) {
                                 )}
                             </form>
 
+                            <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="検索..."
+                                    className="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:w-64"
+                                />
+                                <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
+                                    <button
+                                        onClick={() => setFilter('all')}
+                                        className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
+                                            filter === 'all'
+                                                ? 'bg-white text-gray-900 shadow-sm'
+                                                : 'text-gray-600 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        すべて
+                                    </button>
+                                    <button
+                                        onClick={() => setFilter('active')}
+                                        className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
+                                            filter === 'active'
+                                                ? 'bg-white text-gray-900 shadow-sm'
+                                                : 'text-gray-600 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        未完了
+                                    </button>
+                                    <button
+                                        onClick={() => setFilter('completed')}
+                                        className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
+                                            filter === 'completed'
+                                                ? 'bg-white text-gray-900 shadow-sm'
+                                                : 'text-gray-600 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        完了
+                                    </button>
+                                </div>
+                            </div>
+
                             <ul className="space-y-2">
-                                {todos.map((todo) => (
+                                {filteredTodos.map((todo) => (
                                     <li
                                         key={todo.id}
                                         className="flex items-center justify-between rounded-lg border border-gray-200 p-4"
@@ -167,9 +224,11 @@ export default function Index({ todos }: PageProps<{ todos: Todo[] }>) {
                                 ))}
                             </ul>
 
-                            {todos.length === 0 && (
+                            {filteredTodos.length === 0 && (
                                 <p className="text-center text-gray-500">
-                                    タスクがありません
+                                    {todos.length === 0
+                                        ? 'タスクがありません'
+                                        : '該当するタスクがありません'}
                                 </p>
                             )}
                         </div>
